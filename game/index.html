@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#26324a; --muted:#6b7690; --paper:#fff8ec; --card:#ffffff;
+    --accent:#e4572e; --accent2:#f2a03d; --teal:#17877b; --line:#e8ddcb;
+    --shadow:0 18px 45px rgba(74,52,20,.16), 0 3px 10px rgba(74,52,20,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 12% -10%, #ffe3ae 0, transparent 60%),
+      radial-gradient(900px 560px at 105% 0%, #cdeee6 0, transparent 55%),
+      linear-gradient(180deg,#fff6e6,#fdf1dc 55%,#f7e8cf);
+    min-height:100vh;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 22px 26px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .lanterns{font-size:40px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+  h1{margin:0;font-size:34px;letter-spacing:.2px}
+  h1 .thin{color:var(--accent);font-weight:800}
+  .tagline{margin:3px 0 0;color:var(--muted);font-size:14.5px}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:8px 13px 7px;min-width:94px;text-align:center;box-shadow:0 4px 14px rgba(74,52,20,.07);
+  }
+  .stat .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .stat .value{font-size:25px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat.remaining{background:linear-gradient(160deg,#fff,#ffe9d2);border-color:#f3cf9f}
+  .stat.remaining .value{color:var(--accent)}
+  .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;margin:16px 0 12px}
+  .toolbar button{white-space:nowrap}
+  .levels{display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-weight:700;color:var(--ink);background:var(--card);
+    border:1.5px solid var(--line);border-radius:999px;padding:8px 13px;cursor:pointer;font-size:14.5px;
+    transition:transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+  button:hover{transform:translateY(-1px);border-color:#d9c39a}
+  button:active{transform:translateY(0)}
+  button.level.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.level .done{color:#7fe0c3;margin-left:5px}
+  button.primary{background:linear-gradient(160deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;
+    box-shadow:0 8px 18px rgba(228,87,46,.35)}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  .spacer{flex:1}
+  .hint-note{color:var(--muted);font-size:13px}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:var(--shadow);position:relative}
+  .panel h2{margin:2px 4px 10px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    display:flex;justify-content:space-between;align-items:center}
+  .panel h2 .scene-name{color:var(--ink);letter-spacing:.02em;text-transform:none;font-size:17px}
+  .canvas-shell{position:relative;border-radius:14px;overflow:hidden;line-height:0;background:#dfeef5}
+  canvas.scene{width:100%;height:auto;display:block;cursor:crosshair}
+  canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .progress{display:flex;align-items:center;gap:12px;margin:16px 2px 0}
+  .dots{display:flex;gap:7px}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid #d9c39a;background:#fff;transition:all .25s ease}
+  .dot.found{background:var(--teal);border-color:var(--teal);transform:scale(1.12)}
+  .message{font-size:16px;font-weight:700;min-height:24px}
+  .message.good{color:var(--teal)} .message.bad{color:var(--accent)}
+  .found-list{color:var(--muted);font-size:13.5px;margin-top:6px;min-height:20px}
+  footer{margin-top:14px;color:var(--muted);font-size:13px;display:flex;gap:18px;flex-wrap:wrap}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;
+    font-family:inherit;font-weight:700;font-size:12px;color:var(--ink)}
+  .win{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(38,50,74,.45);backdrop-filter:blur(3px);z-index:10;padding:20px;
+  }
+  .win.show{display:flex}
+  .win-card{background:var(--paper);border-radius:24px;padding:34px 44px;text-align:center;box-shadow:var(--shadow);
+    max-width:520px;width:100%;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .win-card .stars{font-size:44px;letter-spacing:8px;color:var(--accent2)}
+  .win-card h2{margin:8px 0 4px;font-size:30px}
+  .win-card p{color:var(--muted);margin:6px 0 18px;font-size:16px;line-height:1.5}
+  .win-card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .shake{animation:shake .3s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @media (max-width:900px){
+    .toolbar{flex-wrap:wrap}
+    .board{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .stat{min-width:86px;padding:7px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="lanterns" aria-hidden="true">🏮🏮</div>
+      <div>
+        <h1>Twin Lanterns <span class="thin">· Spot the Difference</span></h1>
+        <p class="tagline">Two almost-identical pictures. Click every difference — on either picture.</p>
+      </div>
+    </div>
+    <div class="hud" aria-label="Game status">
+      <div class="stat remaining"><div class="label">Remaining</div><div class="value" id="stat-remaining">–</div></div>
+      <div class="stat"><div class="label">Found</div><div class="value" id="stat-found">0 / 0</div></div>
+      <div class="stat"><div class="label">Time</div><div class="value" id="stat-time">0:00</div></div>
+      <div class="stat"><div class="label">Score</div><div class="value" id="stat-score">0</div></div>
+      <div class="stat"><div class="label">Mistakes</div><div class="value" id="stat-mistakes">0</div></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <nav class="levels" id="levels" aria-label="Choose a scene"></nav>
+    <div class="spacer"></div>
+    <span class="hint-note" id="hint-note"></span>
+    <button id="btn-hint" type="button">💡 Hint (H)</button>
+    <button id="btn-restart" type="button">↺ Restart (R)</button>
+    <button id="btn-sound" type="button">🔊 Sound (M)</button>
+  </div>
+
+  <main class="board" id="board">
+    <section class="panel" id="panel-left">
+      <h2><span class="scene-name" id="name-left">Scene</span><span>Original</span></h2>
+      <div class="canvas-shell">
+        <canvas class="scene" id="scene-left" width="600" height="540"></canvas>
+        <canvas class="overlay" id="overlay-left" width="600" height="540"></canvas>
+      </div>
+    </section>
+    <section class="panel" id="panel-right">
+      <h2><span class="scene-name" id="name-right">Scene</span><span>Changed</span></h2>
+      <div class="canvas-shell">
+        <canvas class="scene" id="scene-right" width="600" height="540"></canvas>
+        <canvas class="overlay" id="overlay-right" width="600" height="540"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <div class="progress">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div>
+      <div class="message" id="message">Find them all — a wrong click costs 5 seconds.</div>
+      <div class="found-list" id="found-list"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span><kbd>Click</kbd> mark a difference</span>
+    <span><kbd>←↑↓→</kbd> move the lantern cursor</span>
+    <span><kbd>Enter</kbd> mark at cursor</span>
+    <span><kbd>Tab</kbd> switch picture</span>
+    <span><kbd>1</kbd>–<kbd>4</kbd> scenes</span>
+    <span><kbd>H</kbd> hint</span>
+    <span><kbd>R</kbd> restart</span>
+  </footer>
+</div>
+
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="win-card">
+    <div class="stars" id="win-stars">★★★</div>
+    <h2 id="win-title">Scene complete!</h2>
+    <p id="win-text"></p>
+    <div class="row">
+      <button class="primary" id="btn-next" type="button">Next scene →</button>
+      <button id="btn-again" type="button">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
